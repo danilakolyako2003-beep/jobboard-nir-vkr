@@ -1,53 +1,59 @@
-name: ci_cd fastapi_practic
+name: NIR Backend Testing
 
 on:
-  - push
-#  - pull_request
+  workflow_dispatch:
 
+permissions:
+  contents: read
 
 jobs:
   test:
-      runs-on: ${{ matrix.os }}
-      strategy:
-        max-parallel: 4
-        matrix:
-          os: [ubuntu-latest]
-          python-version: ['3.9', '3.10', '3.10.7']
-      defaults:
-        run:
-          working-directory: ./backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
 
-      services:
-        postgres:
-          image: postgres:14
-          ports:
-            - 5432:5432
-          env:
-            POSTGRES_DB: github_actions
-            POSTGRES_PASSWORD: admin
-            POSTGRES_USER: postgres
-          options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    defaults:
+      run:
+        working-directory: ./backend
 
-      steps:
-        - uses: actions/checkout@v2
-        - name: Setup Python ${{ matrix.python-version }}
-          uses: actions/setup-python@v2
-          with:
-            python-version: ${{ matrix.python-version }}
-        - name: Install dependencies
-          run: |
-            python3 -m pip install --upgrade pip
-            python3 -m pip install pipenv
-            pipenv install
-            pipenv install --dev
-        - name: Check migrations
-          run: |
-            pipenv run alembic upgrade head
-        - name: Run tests
-          run: |
-            cd src && mkdir static
-            cd ..
-            pipenv run pytest -s
-        - name: Run flake8
-          run: |
-            pipenv run flake8 --max-line-length=120 --exclude=*migrations* --ignore=F405,E402
+    services:
+      postgres:
+        image: postgres:14
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_DB: github_actions
+          POSTGRES_PASSWORD: admin
+          POSTGRES_USER: postgres
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pipenv
+          pipenv sync --dev
+
+      - name: Check migrations
+        run: |
+          pipenv run alembic upgrade head
+
+      - name: Run tests
+        run: |
+          mkdir -p src/static
+          pipenv run pytest -v -s --durations=0
+
+      - name: Run flake8
+        run: |
+          pipenv run flake8 --max-line-length=120 --exclude=*migrations* --ignore=F405,E402
