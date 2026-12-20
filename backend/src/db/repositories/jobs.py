@@ -28,7 +28,6 @@ class JobsService:
         )
         db_obj = await db.execute(query)
         instance = db_obj.scalar()
-        print(instance.user_id)
         if not instance:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="There is no object"
