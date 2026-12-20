@@ -16,10 +16,15 @@ def check_string_on_numbers(cls, field):
 
 
 def check_salary_upper_limit(cls, field, values):
+    if "salary_from" not in values:
+        return field
+
     if field > values["salary_from"]:
         return field
+
     raise HTTPException(
-        status_code=422, detail="Salary upper limit should be higher than lower limit"
+        status_code=422,
+        detail="Salary upper limit should be higher than lower limit"
     )
 
 
